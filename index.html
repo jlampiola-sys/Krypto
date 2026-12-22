@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="fi"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; script-src 'sha256-f9cXc7zakdNB68iXKFA9zON7tt7UfR69ILbLdQ0TuyU='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Krypto</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Krypto">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{color-scheme:light;--bg:#e8eee9;--cell:#fff;--ink:#14263d;--mut:#536475;--hi:#ffd83d;--hi2:#fff1a8;--bad:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101b29;--cell:#1d2d41;--ink:#eef3f7;--mut:#a5b6c6;--hi:#8a6d00;--hi2:#4d4318;--bad:#ff8a80}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101b29;--cell:#1d2d41;--ink:#eef3f7;--mut:#a5b6c6;--hi:#8a6d00;--hi2:#4d4318;--bad:#ff8a80}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif}
+main{max-width:980px;margin:auto;padding:10px}
+header,.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+h1{margin:0 auto 0 0;font-size:1.8rem}
+button,select{font:inherit;color:var(--ink);background:var(--cell);border:1px solid var(--mut);border-radius:5px;min-height:42px;padding:4px 10px;touch-action:manipulation}
+button:focus-visible,select:focus-visible{outline:3px solid var(--ink)}
+#msg{min-height:1.4em;margin:8px 0;font-weight:700}
+.play{display:grid;gap:12px}
+@media(min-width:720px){.play{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start}}
+#grid{display:grid;gap:2px;width:100%;max-width:600px;margin:auto}
+#grid button{position:relative;aspect-ratio:1;min-height:0;min-width:0;padding:0;border-radius:2px;font-weight:700;font-size:clamp(14px,4.2vw,26px)}
+small{position:absolute;top:0;left:2px;font-size:clamp(8px,2vw,12px);font-weight:400;color:var(--mut)}
+#keys{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:8px}
+#keys button{padding:0;font-weight:700;min-width:0}
+#keys .used{opacity:.4}
+#map{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:3px;margin-top:8px}
+#map button{padding:0;line-height:1.1}
+#grid .same,#map .same{background:var(--hi2)}#grid .sel,#map .sel{background:var(--hi)}
+.given{text-decoration:underline}#grid .wrong,#map .wrong{color:var(--bad);border-color:var(--bad)}
+table{border-collapse:collapse;width:100%;font-size:.95rem}td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--mut)}
+.scroll{overflow-x:auto}[hidden]{display:none!important}
+body{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+button{-webkit-user-select:none;user-select:none;-webkit-appearance:none;appearance:none;min-height:44px}
+main{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+.play>*{min-width:0}
+#wrap{overflow:auto;-webkit-overflow-scrolling:touch}
+#grid button{min-height:0}
+#zoom{display:block;margin:8px auto 0}
+#wrap.big{max-height:60vh}
+#wrap.big #grid{width:max-content;max-width:none;grid-auto-rows:48px}
+#wrap.big #grid>*{width:48px;height:48px}
+#wrap.big #grid button{font-size:24px}
+#keys{grid-template-columns:repeat(10,minmax(0,1fr))}
+#grid{container-type:inline-size}
+#grid button{font-size:calc(100cqw / var(--n) * .52);line-height:1}
+#grid small{font-size:max(8px,calc(100cqw / var(--n) * .24))}
+#wrap.big #grid{container-type:normal}
+#wrap.big #grid small{font-size:12px}
+/* puhelin pystyssä: näppäimistö kiinni alareunassa */
+@media(max-width:699px) and (orientation:portrait){
+ #keys{position:fixed;left:0;right:0;bottom:0;z-index:2;margin:0;gap:3px;background:var(--bg);border-top:1px solid var(--mut);padding:6px max(4px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))}
+ main{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
+ h1{width:100%}
+}
+/* iPad pystyssä */
+@media(min-width:700px) and (orientation:portrait){
+ .play{grid-template-columns:minmax(0,1fr)}
+ #board{width:100%;max-width:640px;margin:auto}
+ #keys{gap:6px}#keys button{min-height:56px;font-size:1.3rem}
+}
+/* vaaka-asento */
+@media(orientation:landscape) and (min-width:560px){
+ .play{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start}
+ main{max-width:1180px}
+ #grid{max-width:min(100%,calc(100dvh - 150px))}
+ #wrap.big #grid{max-width:none}
+}
+@media(orientation:landscape) and (max-height:500px){
+ h1{font-size:1.2rem}#msg{margin:4px 0}
+ #keys{grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}#keys button{min-height:40px}
+ #grid{max-width:100%}
+ .play>div:last-child{position:sticky;top:0;max-height:100dvh;overflow:auto}
+}
+</style></head><body><main>
+<header><h1>Krypto</h1>
+<select id="lvl" aria-label="Vaikeustaso"><option value="1">Taso 1, helppo</option><option value="2">Taso 2</option><option value="3">Taso 3</option><option value="4">Taso 4</option><option value="5">Taso 5, vaikein</option></select>
+<button id="new">Uusi peli</button><button id="tab">Historia</button></header>
+<p id="msg" aria-live="polite"></p>
+<section id="game" class="play">
+<div id="board"><div id="wrap"><div id="grid"></div></div><button id="zoom" aria-pressed="false">Suurenna ristikko</button></div>
+<div><div id="keys"></div>
+<div class="row"><button id="hint">Vihje</button><button id="check">Tarkista</button><span id="time"></span></div>
+<div id="map"></div></div>
+</section>
+<section id="hist" hidden></section>
+</main>
+<script>
+const WORDS=("talo koira kissa auto vene saari järvi meri metsä puu kukka lehti juuri oksa marja sieni kala lintu karhu susi kettu jänis hirvi orava hiiri lammas lehmä hevonen sika kana kukko sorsa joutsen kotka pöllö varis harakka käärme sammakko hauki ahven lohi muikku silakka kivi hiekka savi multa ruoho heinä pelto niitty suo lampi joki koski puro ranta lahti niemi mäki vuori laakso taivas pilvi sade lumi jää tuuli myrsky ukkonen salama aurinko kuu tähti aamu päivä ilta yö kevät kesä syksy talvi viikko vuosi hetki aika ovi ikkuna katto lattia seinä portti aita tupa sauna kaivo liesi uuni pöytä tuoli sänky matto lamppu kello peili hylly kaappi arkku avain lukko veitsi haarukka lusikka lautanen kuppi lasi pannu kattila leipä voi maito juusto muna liha suola sokeri jauho puuro keitto kakku pulla piirakka omena banaani porkkana peruna sipuli nauris herne papu kaali kurkku kahvi tee mehu pää silmä korva nenä suu hammas kieli kaula olka käsi sormi kynsi selkä vatsa jalka polvi varvas sydän veri luu iho hius parta isä äiti lapsi poika tyttö veli sisko mummo vaari setä täti serkku ystävä vieras kylä kaupunki katu tie polku silta asema satama torni kirkko koulu kauppa tori pankki posti juna laiva lautta pyörä reki suksi luistin kirja kynä paperi kartta kuva laulu soitto tanssi leikki peli pallo nukke lippu raha kulta hopea rauta kupari lanka naula vasara saha kirves lapio harava aura verkko onki koukku airo mela purje ankkuri takki paita hame housut sukka kenkä saapas hattu lakki huivi vyö nappi tasku sana nimi numero kirje uutinen tarina satu runo arvoitus ilo suru pelko toivo rauha sota voima valo varjo ääni haju maku väri musta valkoinen punainen sininen keltainen vihreä ruskea harmaa kuusi mänty koivu haapa leppä pihlaja tammi vaahtera paju kataja ruusu orvokki lupiini kielo voikukka apila sammal jäkälä kanto runko latva siemen hedelmä päärynä kirsikka luumu mansikka mustikka puolukka vadelma lakka karpalo tomaatti retiisi lanttu pinaatti salaatti tilli persilja sinappi kerma piimä rahka jogurtti hillo hunaja mämmi kalja mehiläinen kimalainen ampiainen kärpänen hyttynen perhonen muurahainen hämähäkki kastemato etana ilves ahma majava saukko näätä kärppä lumikko siili myyrä rotta lepakko hylje norppa valas delfiini leijona tiikeri norsu kirahvi apina seepra kameli krokotiili pingviini lokki tiira kurki haikara käki pääsky kiuru rastas tikka närhi korppi haukka teeri metso pyy riekko kiiski särki lahna siika kuha made taimen nieriä silli turska rapu simpukka aalto kuohu pyörre tulva lähde oja kanava salmi selkä luoto kari kallio louhikko harju kangas korpi räme lehto niittu aro erämaa autio tunturi rinne huippu notko kuoppa luola aavikko viidakko pakkanen halla huurre kaste sumu usva helle pouta rae räntä hanki nietos kinos revontuli komeetta planeetta maapallo avaruus maanantai tiistai torstai perjantai lauantai juhla joulu pääsiäinen juhannus vappu lahja kynttilä kuusenkoriste tonttu pukki poro pulkka kelkka keittiö eteinen kamari ullakko kellari kuisti parveke porras kaide piippu takka hella jääkaappi pakastin imuri harja rätti ämpäri saavi kauha kapusta vispilä siivilä raastin kannu pullo tölkki purkki rasia laatikko kori säkki pussi laukku reppu salkku lompakko sateenvarjo silmälasit sormus koru helmi kaulin neula sakset teippi liima ruuvi mutteri pihdit talikko kuokka viikate sirppi kirves höylä taltta pora meisseli vatupassi mitta vaaka kompassi kiikari kamera radio puhelin tietokone näyttö näppäin kaiutin kitara viulu kantele rumpu huilu torvi urut piano harmonikka sävel rytmi kuoro näytelmä elokuva teatteri museo kirjasto sairaala apteekki poliisi palokunta kirjakauppa kahvila ravintola hotelli mökki kartano linna majakka mylly navetta talli lato liiteri varasto tehdas verstas paja toimisto luokka rehtori opettaja oppilas lääkäri hoitaja kokki leipuri seppä puuseppä maalari muurari kalastaja metsästäjä merimies kapteeni kuljettaja myyjä taiteilija kirjailija laulaja soittaja tanssija urheilija kuningas prinssi prinsessa ritari noita haltija peikko jättiläinen lohikäärme aarre miekka kilpi jousi nuoli keihäs juoksu hiihto uinti voimistelu jalkapallo jääkiekko pesäpallo maali erotuomari voittaja palkinto mitali ennätys matka retki loma leiri teltta nuotio makuupussi eväs termos askel polku kaista risteys liikenne raide vaunu veturi kuorma traktori mopo skootteri lentokone helikopteri raketti sukellusvene kanootti kajakki ruori köysi solmu majoitus ystävyys rakkaus onni kaipuu viha rohkeus viisaus taito tieto ajatus muisti uni haave totuus valhe lupaus salaisuus yllätys nauru hymy itku kyynel kuiskaus huuto kaiku melu hiljaisuus lämpö kylmyys pimeys kirkkaus muoto koko paino pituus leveys korkeus syvyys").split(" ").filter((w,i,a)=>a.indexOf(w)===i);
+const CFG=[[7,7,8],[8,10,6],[9,14,4],[11,18,3],[12,23,2]],ABC="ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ",$=id=>document.getElementById(id);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
+function cleanHist(a){return Array.isArray(a)?a.filter(x=>x&&int(x.d,0,8e15)&&int(x.l,1,5)&&int(x.s,0,1e9)&&int(x.h,0,1e6)&&int(x.c,0,1e6)&&typeof x.ok==="boolean").slice(0,200):[]}
+function validGame(g){
+ try{
+  const letter=v=>typeof v==="string"&&v.length===1&&ABC.includes(v),key=k=>int(k,1,29);
+  return int(g.level,1,5)&&int(g.n,7,12)&&g.cells.length===g.n*g.n&&g.cells.every(k=>k===0||key(k)&&letter(g.ans[k]))
+   &&Object.entries(g.ans).every(([k,v])=>key(+k)&&letter(v))&&Object.entries(g.map).every(([k,v])=>g.ans[k]&&letter(v))
+   &&g.fixed.every(k=>key(k)&&g.ans[k])&&g.slots.every(a=>a.every(key))&&int(g.sec,0,1e9)&&int(g.hints,0,1e6)&&int(g.checks,0,1e6)&&typeof g.done==="boolean";
+ }catch(e){return false}
+}
+let G,sel=null,wrong=[],armed=false,history_=cleanHist(load("kr-hist",[]));
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+function build(n,count){
+ const g=Array(n*n).fill(""),dirs={},used=[];
+ const at=(x,y)=>x<0||y<0||x>=n||y>=n?"":g[y*n+x];
+ function fit(w,x,y,d){
+  const dx=d?0:1,dy=d?1:0,L=w.length;
+  if(x<0||y<0||x+dx*(L-1)>=n||y+dy*(L-1)>=n||at(x-dx,y-dy)||at(x+dx*L,y+dy*L))return -1;
+  let c=0;
+  for(let i=0;i<L;i++){const a=x+dx*i,b=y+dy*i,v=at(a,b);
+   if(v){if(v!==w[i]||dirs[b*n+a]!==1-d)return -1;c++}
+   else if(at(a-dy,b-dx)||at(a+dy,b+dx))return -1}
+  return c<L?c:-1;
+ }
+ for(const w of mix(WORDS).map(w=>w.toUpperCase())){
+  if(used.length>=count)break;
+  if(w.length>n||w.length<3)continue;
+  let best=null;
+  for(const d of [0,1])for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+   const c=fit(w,x,y,d);
+   if(c<0||(used.length?!c:d||x||y))continue;
+   const s=c*10+Math.random()*8;if(!best||s>best.s)best={x,y,d,s};
+  }
+  if(!best)continue;
+  for(let i=0;i<w.length;i++){const p=(best.y+(best.d?i:0))*n+best.x+(best.d?0:i);dirs[p]=g[p]?2:best.d;g[p]=w[i]}
+  used.push(w);
+ }
+ return {g,used};
+}
+function newGame(){
+ const level=+$("lvl").value,[n,count,give]=CFG[level-1];
+ let b;for(let i=0;i<30;i++){const t=build(n,count);if(!b||t.used.length>b.used.length)b=t;if(b.used.length>=count)break}
+ const letters=mix([...new Set(b.g.filter(Boolean))]),num={};letters.forEach((l,i)=>num[l]=i+1);
+ const freq=l=>b.g.filter(c=>c===l).length;
+ const given=mix(letters).sort((a,z)=>level<3?freq(z)-freq(a):0).slice(0,give);
+ const slots=[];
+ for(const d of [1,n])for(let p=0;p<n*n;p++){
+  const same=q=>d>1||(q/n|0)===(p/n|0);
+  if(!b.g[p]||(p-d>=0&&same(p-d)&&b.g[p-d]))continue;
+  const s=[];for(let q=p;q<n*n&&same(q)&&b.g[q];q+=d)s.push(num[b.g[q]]);
+  if(s.length>1)slots.push(s);
+ }
+ const ans={},map={};letters.forEach(l=>ans[num[l]]=l);
+ const fixed=given.map(l=>num[l]);fixed.forEach(k=>map[k]=ans[k]);
+ G={level,n,cells:b.g.map(c=>c?num[c]:0),ans,map,fixed,slots,hints:0,checks:0,sec:0,done:false,moved:false};
+ sel=null;wrong=[];$("msg").textContent="Valitse ruutu ja sitten kirjain. Sama numero on aina sama kirjain.";draw();
+}
+function record(solved){
+ history_.unshift({d:Date.now(),l:G.level,s:G.sec,h:G.hints,c:G.checks,ok:solved});
+ history_=history_.slice(0,200);save("kr-hist",history_);
+}
+const fmt=s=>(s/60|0)+":"+String(s%60).padStart(2,"0");
+function btn(parent,html,cls,fn){const b=document.createElement("button");b.innerHTML=html;b.className=cls;b.onclick=fn;parent.append(b);return b}
+const cls=k=>(k===sel?"sel ":"")+(G.fixed.includes(k)?"given ":"")+(wrong.includes(k)?"wrong":"");
+function draw(){
+ const grid=$("grid");grid.innerHTML="";grid.style.setProperty("--n",G.n);grid.style.gridTemplateColumns=`repeat(${G.n},minmax(0,1fr))`;
+ G.cells.forEach(k=>{
+  if(!k){grid.append(document.createElement("div"));return}
+  btn(grid,`<small>${k}</small>${G.map[k]||""}`,cls(k),()=>{sel=k;draw()});
+ });
+ const keys=$("keys");keys.innerHTML="";const taken=Object.values(G.map);
+ [...ABC].forEach(l=>btn(keys,l,taken.includes(l)?"used":"",()=>put(l)));
+ btn(keys,"⌫","",()=>put("")).setAttribute("aria-label","Poista");
+ const map=$("map");map.innerHTML="";
+ Object.keys(G.ans).map(Number).forEach(k=>btn(map,`${k}<br><b>${G.map[k]||"·"}</b>`,cls(k),()=>{sel=k;draw()}));
+ $("time").textContent="Aika "+fmt(G.sec);
+ save("kr-game",G);
+}
+function put(l){
+ if(G.done||!sel)return;
+ if(G.fixed.includes(sel)){$("msg").textContent="Tämä kirjain on annettu valmiiksi.";return}
+ if(l){const other=Object.keys(G.map).find(k=>G.map[k]===l);
+  if(other&&G.fixed.includes(+other)){$("msg").textContent=l+" on jo numerossa "+other+".";return}
+  if(other)delete G.map[other];G.map[sel]=l}
+ else delete G.map[sel];
+ G.moved=true;wrong=[];$("msg").textContent="";finish();draw();
+}
+function finish(){
+ const words=new Set(WORDS.map(w=>w.toUpperCase()));
+ if(G.slots.every(s=>words.has(s.map(k=>G.map[k]||"?").join("")))){
+  G.done=true;record(true);sel=null;
+  $("msg").textContent=`Ratkaisit krypton! Aika ${fmt(G.sec)}, vihjeitä ${G.hints}.`;
+ }
+}
+$("hint").onclick=()=>{
+ if(G.done)return;
+ const open=k=>G.map[k]!==G.ans[k];
+ const k=sel&&open(sel)?sel:mix(Object.keys(G.ans).map(Number).filter(open))[0];
+ if(!k)return;
+ for(const o in G.map)if(G.map[o]===G.ans[k])delete G.map[o];
+ G.map[k]=G.ans[k];G.fixed.push(k);G.hints++;G.moved=true;sel=k;wrong=[];$("msg").textContent=`${k} = ${G.ans[k]}`;finish();draw();
+};
+$("check").onclick=()=>{
+ if(G.done)return;
+ G.checks++;wrong=Object.keys(G.map).map(Number).filter(k=>G.map[k]!==G.ans[k]);
+ $("msg").textContent=wrong.length?`Vääriä kirjaimia: ${wrong.length} (merkitty punaisella).`:"Kaikki sijoitetut kirjaimet ovat oikein.";draw();
+};
+function start(){
+ if(G&&!G.done&&G.moved){
+  if(!armed){armed=true;$("msg").textContent="Kesken oleva peli kirjataan keskeytetyksi. Paina Uusi peli uudelleen.";return false}
+  record(false);
+ }
+ armed=false;showGame(true);newGame();return true;
+}
+$("zoom").onclick=()=>{const on=$("wrap").classList.toggle("big");$("zoom").textContent=on?"Pienennä ristikko":"Suurenna ristikko";$("zoom").setAttribute("aria-pressed",on)};
+$("new").onclick=start;
+$("lvl").onchange=()=>{if(!start())$("msg").textContent+=" Uusi taso tulee silloin käyttöön."};
+function showGame(on){$("game").hidden=!on;$("hist").hidden=on;$("tab").textContent=on?"Historia":"Takaisin peliin"}
+$("tab").onclick=()=>{const open=$("hist").hidden;showGame(!open);if(open)stats()};
+function stats(){
+ const rows=a=>`<div class="scroll"><table>${a.map(r=>"<tr><td>"+r.join("</td><td>")+"</td></tr>").join("")}</table></div>`;
+ const per=[1,2,3,4,5].map(l=>{const a=history_.filter(x=>x.l===l),w=a.filter(x=>x.ok);return [l,a.length,w.length,w.length?fmt(Math.min(...w.map(x=>x.s))):"–",w.length?fmt(Math.round(w.reduce((t,x)=>t+x.s,0)/w.length)):"–"]});
+ $("hist").innerHTML="<h2>Tasoittain</h2>"+rows([["Taso","Pelit","Ratkaistu","Paras","Keskiaika"],...per])+"<h2>Viimeisimmät pelit</h2>"+
+ (history_.length?rows([["Päivä","Taso","Tulos","Aika","Vihjeet","Tarkistukset"],...history_.slice(0,30).map(x=>[new Date(x.d).toLocaleDateString("fi-FI"),x.l,x.ok?"Ratkaistu":"Keskeytetty",fmt(x.s),x.h,x.c])]):"<p>Ei vielä pelejä. Ratkaise ensimmäinen krypto, niin se näkyy täällä.</p>");
+ if(history_.length){let sure=false;btn($("hist"),"Tyhjennä historia","",e=>{if(!sure){sure=true;e.currentTarget.textContent="Vahvista tyhjennys";return}history_=[];save("kr-hist",[]);stats()})}
+}
+document.addEventListener("keydown",e=>{
+ if(e.ctrlKey||e.metaKey||$("game").hidden)return;
+ const l=e.key.toUpperCase();
+ if(l.length===1&&ABC.includes(l))put(l);else if(e.key==="Backspace")put("");
+});
+setInterval(()=>{if(G&&!G.done&&!document.hidden&&!$("game").hidden){G.sec++;$("time").textContent="Aika "+fmt(G.sec);save("kr-game",G)}},1000);
+G=load("kr-game",null);
+if(validGame(G)){$("lvl").value=G.level;draw();if(G.done)$("msg").textContent="Tämä krypto on ratkaistu. Aloita uusi peli."}else newGame();
+if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script></body></html>
